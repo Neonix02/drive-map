@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect rx="110" ry="110" width="512" height="512" fill="#0f172a"/>
+<circle cx="256" cy="256" r="170" fill="#60a5fa" opacity="0.14"/>
+<g transform="translate(116 104)">
+<rect x="84" y="18" width="112" height="190" rx="26" fill="#60a5fa"/>
+<rect x="103" y="46" width="74" height="44" rx="10" fill="#0f172a"/>
+<rect x="176" y="88" width="60" height="24" rx="8" fill="#60a5fa"/>
+<path d="M184 40c52 16 82 59 82 111v92h-44v-87c0-25-12-47-38-56z" fill="#60a5fa"/>
+<rect x="108" y="205" width="66" height="88" rx="12" fill="#60a5fa"/>
+<text x="140" y="152" text-anchor="middle" font-size="46" font-family="Arial, Helvetica, sans-serif" fill="#0f172a">⛽</text>
+</g>
+<text x="256" y="458" text-anchor="middle" font-size="54" font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#60a5fa">DRIVE</text>
+</svg>
