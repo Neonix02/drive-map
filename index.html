@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="DRIVE MAP">
-<title>DRIVE MAP 3.1 — карта АЗС</title>
+<title>DRIVE MAP 3.2 — карта АЗС</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -70,23 +70,37 @@ body.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.86)
 .leaflet-control-attribution{font-size:10px} #statusBar{bottom:25px;right:76px;max-width:520px}
 body.car header{width:calc(100% - 88px)}
 @media(max-width:640px){header{width:calc(100% - 16px)} #controls{grid-template-columns:1fr 1fr} #controls .half{grid-column:auto} #controls button{padding:8px;font-size:12px} #floating{bottom:78px} #statusBar{bottom:25px;right:68px} #topPanel{padding:8px} #subtitle{font-size:11px}}
+
+body.menu-collapsed #menuContent, body.menu-collapsed #nearestPanel{display:none!important}
+#topPanel{max-height:calc(65dvh - 16px);overflow:auto;overscroll-behavior:contain}
+header{top:calc(8px + env(safe-area-inset-top));max-height:72dvh}
+#nearestPanel{flex-shrink:1;min-height:0}
+#titleRow{gap:6px;flex-wrap:wrap} #titleWrap{min-width:0}
+#menuBtn{white-space:nowrap;min-height:42px;padding:8px 11px}
+.leaflet-control-attribution .leaflet-attribution-flag{display:none!important}
+body.menu-collapsed #subtitle{display:none}
+body.menu-collapsed #topPanel{padding:7px 10px}
+#floating{max-height:calc(100dvh - 150px);overflow-y:auto;scrollbar-width:none;bottom:calc(62px + env(safe-area-inset-bottom))}
+#floating .fab{flex-shrink:0}
+@media(max-width:640px){#topPanel{max-height:52dvh} #subtitle{display:none} #chips{display:none} #titleWrap h1{font-size:15px} #countChip{padding:5px 7px;font-size:11px} #themeBtn{padding:7px} #titleRow>div:last-child{gap:5px!important} #statusBar{max-height:54px;overflow:auto;padding:6px 8px} #floating{gap:5px} #floating .fab{height:42px;width:42px} #controls select,#controls input{font-size:13px;padding:8px} }
 </style>
 </head>
-<body>
+<body class="menu-collapsed">
 <div id="app">
   <header>
     <div id="topPanel" class="panel">
       <div id="titleRow">
         <div id="titleWrap">
-          <h1>DRIVE MAP 3.1</h1>
+          <h1>DRIVE MAP 3.2</h1>
           <div id="subtitle">198 АЗС · GPS · 2D-карта зданий и улиц · Android</div>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end">
           <span id="countChip" class="chip"><strong id="count">198</strong> видимых</span>
+          <button id="menuBtn" class="secondary" aria-controls="menuContent" aria-expanded="false" title="Показать или скрыть меню">☰ Меню</button>
           <button id="themeBtn" class="secondary" title="Ночной режим">🌙</button>
         </div>
       </div>
-      <div id="controls">
+      <div id="menuContent"><div id="controls">
         <select id="regionSel" class="half"><option value="">Все регионы</option></select>
         <select id="roadSel" class="half"><option value="">Все трассы</option></select>
         <input id="searchBox" class="wide" placeholder="Поиск: номер АЗС, адрес, трасса...">
@@ -100,7 +114,7 @@ body.car header{width:calc(100% - 88px)}
         <span class="chip">Тёмная тема: <strong id="themeState">выкл.</strong></span>
         <span class="chip">GPS: <strong id="gpsState">не активен</strong></span>
         <span class="chip">Карта: <strong>OpenStreetMap</strong></span>
-      </div>
+      </div></div>
     </div>
     <div id="nearestPanel" class="panel hidden">
       <div id="nearestHeader"><span>Ближайшие АЗС</span><button id="closeNearest" class="secondary smallBtn">Скрыть</button></div>
@@ -148,12 +162,23 @@ const state = {
 
 if(state.dark) document.body.classList.add('dark');
 if(state.car) document.body.classList.add('car');
+let menuCollapsed = localStorage.getItem('drive-menu-collapsed') === null ? (matchMedia('(max-width: 760px)').matches || state.car) : localStorage.getItem('drive-menu-collapsed') === '1';
+function setMenuCollapsed(value){
+ menuCollapsed=value; document.body.classList.toggle('menu-collapsed',value);
+ el('menuBtn').setAttribute('aria-expanded',String(!value));
+ el('menuBtn').textContent=value?'☰ Меню':'⌃ Скрыть';
+ localStorage.setItem('drive-menu-collapsed',value?'1':'0');
+ if(!value && state.car){state.car=false; document.body.classList.remove('car'); localStorage.setItem('drive-car','0'); el('carBtn').classList.remove('active');}
+}
+setMenuCollapsed(menuCollapsed);
+el('menuBtn').onclick=()=>setMenuCollapsed(!menuCollapsed);
 
 REGIONS.forEach(r => el('regionSel').insertAdjacentHTML('beforeend', `<option value="${r}">${r}</option>`));
 ROADS.forEach(r => el('roadSel').insertAdjacentHTML('beforeend', `<option value="${r}">${r}</option>`));
 
 const map = L.map('map', {zoomControl:false, preferCanvas:true}).setView([56.4, 38.1], 6);
 L.control.zoom({position:'bottomright'}).addTo(map);
+map.attributionControl.setPrefix(false);
 
 const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
  maxNativeZoom:19, maxZoom:20, referrerPolicy:'strict-origin-when-cross-origin',
@@ -331,6 +356,7 @@ function toggleCar(){
   state.car=!state.car; localStorage.setItem('drive-car', state.car ? '1':'0');
   document.body.classList.toggle('car', state.car);
   el('carBtn').classList.toggle('active', state.car);
+  setMenuCollapsed(state.car);
   setStatus(state.car ? 'Авто-режим включён: интерфейс упрощён для использования в дороге.' : 'Авто-режим выключен.');
 }
 function toggleFollow(){
@@ -342,6 +368,7 @@ function toggleFollow(){
 }
 function toggleNearest(force){
   state.nearestVisible = typeof force==='boolean' ? force : !state.nearestVisible;
+  if(state.nearestVisible) setMenuCollapsed(false);
   el('nearestPanel').classList.toggle('hidden', !state.nearestVisible);
   if(state.nearestVisible) updateNearest();
 }
